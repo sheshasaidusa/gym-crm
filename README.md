@@ -1,7 +1,7 @@
 # dunamis
 
-Multi-gym SaaS CRM: members, customizable plans, weekly check-ups, AI workout/diet plans with
-member preview links, expiry reminders, leads, finance, analytics and data import.
+Multi-gym SaaS CRM: members, customizable plans, weekly check-ups, member preview
+links, expiry reminders, leads, finance, analytics and data import.
 
 | Part | Stack |
 |---|---|
@@ -62,22 +62,14 @@ member preview links, expiry reminders, leads, finance, analytics and data impor
 
 Storage settings: `STORAGE_PROVIDER=local` (`STORAGE_DIR`, default `./uploads`) or `s3` (`S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT_URL` for R2/MinIO, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`).
 
-**Phase 5: AI plans & member page (done)**
-- **AI plans:** trainers pick days per week, session length, equipment and extra instructions. Claude (`claude-opus-5-5`) writes a structured 4-week workout and diet plan.
-  - **Inputs:** the member's age, sex, goal, diet preference, experience, medical notes (treated as hard constraints) and recent check-ups.
-  - **Never sent:** name, phone or email.
-  - **Request details:** structured output via a Pydantic schema, explicit effort, a cached system prompt, and a server-side refusal fallback. Refusals and API errors become clear messages for staff.
-  - **Runs in the background:** the UI polls until the plan is ready. There's a monthly quota per gym (`AI_MONTHLY_PLAN_LIMIT`).
-- **Review before members see it:**
-  - Every plan is a draft until a trainer reviews it in the editor (workouts, exercises, meals, macros, notes) and publishes it.
-  - Plans are versioned. Publishing a new version archives the old one, and published plans can be unpublished.
+**Phase 5: member page (done)**
 - **Member page `/p/{token}`:** a private, mobile-friendly page for the member.
-  - Shows membership status and dates, their trainer, a "call the gym" button, progress (weight chart) and the published plan.
+  - Shows membership status and dates, their trainer, a "call the gym" button, and progress (weight chart).
   - No login needed, rate-limited, not indexed by search engines, no referrer sent.
   - Never shows internal IDs, contact details or photos.
   - Staff can copy the link, send it on WhatsApp, replace it, or turn it off.
 
-AI settings: `ANTHROPIC_API_KEY` (required to generate), `AI_MODEL` (default `claude-opus-5-5`), `AI_EFFORT` (default `medium`), `AI_MONTHLY_PLAN_LIMIT` (default 100). Roughly 3K input and 5K output tokens per plan, so about $0.10–0.15 each at Opus 5.5 prices.
+Workout and diet plans, and workout logging, live in the member app (gym-app), not here. Plans and workouts saved before they were removed are still in the `ai_plans` and `workout_sessions` tables, unused.
 
 **Phase 6: leads pipeline (done)**
 - **Leads:** each has a source (walk-in, phone, Instagram, Facebook, Google, referral, website), an interest, the plan they asked about, an assigned person, a next follow-up and notes. Duplicate open leads with the same phone number are blocked.
@@ -149,7 +141,7 @@ AI settings: `ANTHROPIC_API_KEY` (required to generate), `AI_MODEL` (default `cl
 
 **Phase 10: launch readiness (done)**
 - **Activity log** (Settings → Activity, owners only): who did what, written in the same transaction as the change itself.
-  - Covers members, memberships, payments and voids, expenses, plans, staff and roles, branches, gym and reminder settings, imports, exports, published AI plans and deleted check-ups.
+  - Covers members, memberships, payments and voids, expenses, plans, staff and roles, branches, gym and reminder settings, imports, exports and deleted check-ups.
   - Edits record which fields changed. Medical notes and other sensitive values are never copied into the log.
   - Searchable and filterable by type.
 - **CSV export** (Settings → Data, managers and owners): members, memberships, payments, expenses, plans, leads and check-ups.

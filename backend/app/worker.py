@@ -67,10 +67,3 @@ def run_import(job_id: str) -> None:
     from app.modules.imports.service import run_job
 
     asyncio.run(_run_with_sessions(run_job, job_id))
-
-
-@celery_app.task(name="ai_plans.generate")
-def generate_ai_plan(plan_id: str) -> None:
-    from app.modules.ai_plans.router import run_generation
-
-    asyncio.run(_run_with_sessions(run_generation, plan_id))

@@ -3,7 +3,6 @@
 import {
   CalendarCheckIcon,
   ChevronRightIcon,
-  DumbbellIcon,
   HeartPulseIcon,
   MessageCircleIcon,
   PhoneIcon,
@@ -116,21 +115,6 @@ export default function MemberHome() {
         </Card>
       )}
 
-      <Link href="/m/workout" className="block">
-        <Card className="bg-primary text-primary-foreground transition-opacity hover:opacity-95">
-          <CardContent className="flex items-center gap-3">
-            <DumbbellIcon className="size-5" aria-hidden />
-            <div className="flex-1">
-              <div className="font-medium">Log a workout</div>
-              <div className="text-sm opacity-90">
-                {d.has_plan ? "Today's exercises are ready from your plan" : "Track your sets and weights"}
-              </div>
-            </div>
-            <ChevronRightIcon className="size-4" aria-hidden />
-          </CardContent>
-        </Card>
-      </Link>
-
       <Link href="/m/progress" className="block">
         <Card className="transition-colors hover:bg-muted/40">
           <CardContent className="flex items-center gap-3">
@@ -139,20 +123,6 @@ export default function MemberHome() {
               <div className="font-medium">{due ? "Check-up due" : "Next check-up"}</div>
               <div className="text-sm text-muted-foreground">
                 {due ? "Ask your trainer for a quick check-up." : formatDate(d.next_checkup_on)}
-              </div>
-            </div>
-            <ChevronRightIcon className="size-4 text-muted-foreground" aria-hidden />
-          </CardContent>
-        </Card>
-      </Link>
-
-      <Link href="/m/plan" className="block">
-        <Card className="transition-colors hover:bg-muted/40">
-          <CardContent className="flex items-center gap-3">
-            <div className="flex-1">
-              <div className="font-medium">Workout &amp; diet plan</div>
-              <div className="text-sm text-muted-foreground">
-                {d.has_plan ? "Open your plan" : "Your trainer is preparing it"}
               </div>
             </div>
             <ChevronRightIcon className="size-4 text-muted-foreground" aria-hidden />

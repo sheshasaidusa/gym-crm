@@ -1,4 +1,4 @@
-"""Runs slow work (imports, AI generation) off the request.
+"""Runs slow work (imports) off the request.
 
 With SCHEDULER=celery the job goes to the Celery worker, so a deploy or restart of the API
 doesn't kill it half way. Otherwise (local dev, the free Render plan with no worker) it runs

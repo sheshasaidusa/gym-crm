@@ -17,6 +17,9 @@ class PlanStatus(enum.StrEnum):
 
 
 class AIPlan(IdMixin, TenantMixin, TimestampMixin, Base):
+    """Retired: plans are made in the member app now. Nothing reads or writes this table; the
+    model stays so gyms' saved plans are kept and `alembic check` still matches."""
+
     __tablename__ = "ai_plans"
 
     member_id: Mapped[uuid.UUID] = mapped_column(

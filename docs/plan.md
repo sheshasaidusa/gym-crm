@@ -1,5 +1,8 @@
 # dunamis — Product Plan & Tech Stack
 
+> **Changed since this plan:** AI workout and diet plans have been removed from the CRM. Plans and workout
+> logging live in the member app (gym-app). The AI sections below are kept as history.
+
 ## Context
 We are building a gym-management CRM from scratch; the `gym-crm` folder is empty. It is a **multi-gym SaaS**: any gym owner signs up and gets an isolated workspace. In it they can:
 - onboard members and design their own membership plans

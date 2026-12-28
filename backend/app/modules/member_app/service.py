@@ -20,7 +20,6 @@ from app.core.security import (
     hash_password,
     verify_password,
 )
-from app.modules.ai_plans.models import AIPlan, PlanStatus
 from app.modules.auth.models import User
 from app.modules.checkups.models import CheckUp
 from app.modules.gyms.models import Gym
@@ -101,12 +100,6 @@ def progress_view(checkups: list[CheckUp]) -> PublicProgress | None:
 async def load_member(db: AsyncSession, member_id: uuid.UUID) -> Member:
     return await db.scalar(
         select(Member).where(Member.id == member_id).options(selectinload(Member.memberships))
-    )
-
-
-async def published_plan(db: AsyncSession, member_id: uuid.UUID) -> AIPlan | None:
-    return await db.scalar(
-        select(AIPlan).where(AIPlan.member_id == member_id, AIPlan.status == PlanStatus.PUBLISHED)
     )
 
 

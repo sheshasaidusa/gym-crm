@@ -48,8 +48,6 @@ services:
         value: "true"
       - key: EMAIL_PROVIDER
         value: console # emails are only written to the log; use resend or smtp for real ones
-      - key: ANTHROPIC_API_KEY
-        sync: false # optional; AI plan generation is off without it
 
   - type: web
     name: gym-crm-web

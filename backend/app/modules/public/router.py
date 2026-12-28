@@ -8,7 +8,6 @@ from sqlalchemy.orm import selectinload
 from app.core.db import utcnow
 from app.core.deps import DbSession
 from app.core.ratelimit import RateLimiter
-from app.modules.ai_plans.content import PlanContent
 from app.modules.gyms.models import Gym, Role
 from app.modules.leads import service as lead_service
 from app.modules.leads.models import ActivityKind, Lead, LeadSource, LeadStage
@@ -49,7 +48,6 @@ async def member_page(token: str, response: Response, db: DbSession):
 
     gym = await db.get_one(Gym, member.gym_id)
     today = await gym_today(db, gym.id)
-    plan = await member_service.published_plan(db, member.id)
     trainer = await member_service.trainer_of(db, member)
     return PublicMemberPage(
         gym=member_service.gym_view(gym),
@@ -57,8 +55,6 @@ async def member_page(token: str, response: Response, db: DbSession):
         first_name=member.name.split()[0],
         trainer_name=trainer.name if trainer else None,
         membership=member_service.membership_view(member, today),
-        plan=PlanContent.model_validate(plan.content) if plan and plan.content else None,
-        plan_updated_at=(plan.updated_at if plan else None),
         progress=member_service.progress_view(await member_service.checkups_of(db, member.id)),
     )
 

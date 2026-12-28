@@ -1,5 +1,5 @@
 """The member app API: staff send activation links, members sign in with phone + PIN and see
-their own membership, trainer, plan and check-ups. Nothing here exposes other members, money
+their own membership, trainer and check-ups. Nothing here exposes other members, money
 or staff details beyond the trainer's name and phone."""
 
 import uuid
@@ -21,7 +21,6 @@ from app.core.permissions import Cap, ctx_with, ensure_member_visible
 from app.core.ratelimit import RateLimiter
 from app.core.security import decode_token
 from app.core.storage import get_storage
-from app.modules.ai_plans.content import PlanContent
 from app.modules.attendance import service as attendance
 from app.modules.attendance.schemas import VisitHistory
 from app.modules.audit import service as audit
@@ -37,7 +36,6 @@ from app.modules.member_app.schemas import (
     MemberCheckUp,
     MemberLoginIn,
     MemberMe,
-    MemberPlan,
     MemberSession,
 )
 from app.modules.members.models import Member
@@ -242,7 +240,6 @@ async def me(ctx: CurrentMember, response: Response, db: DbSession):
     today = await gym_today(db, gym.id)
     trainer = await service.trainer_of(db, member)
     checkups = await service.checkups_of(db, member.id)
-    plan = await service.published_plan(db, member.id)
     # Due again `checkup_interval_days` after the last one; new members are due now.
     next_checkup = (
         checkups[-1].recorded_on + timedelta(days=gym.checkup_interval_days) if checkups else today
@@ -256,7 +253,6 @@ async def me(ctx: CurrentMember, response: Response, db: DbSession):
         membership=service.membership_view(member, today),
         progress=service.progress_view(checkups),
         next_checkup_on=next_checkup,
-        has_plan=plan is not None and plan.content is not None,
     )
 
 
@@ -264,17 +260,6 @@ async def me(ctx: CurrentMember, response: Response, db: DbSession):
 async def attendance_history(ctx: CurrentMember, response: Response, db: DbSession):
     _no_store(response)
     return await attendance.history(db, ctx.member.id, await gym_today(db, ctx.gym_id))
-
-
-@router.get("/plan", response_model=MemberPlan)
-async def plan(ctx: CurrentMember, response: Response, db: DbSession):
-    _no_store(response)
-    published = await service.published_plan(db, ctx.member.id)
-    if published is None or not published.content:
-        return MemberPlan(plan=None, updated_at=None)
-    return MemberPlan(
-        plan=PlanContent.model_validate(published.content), updated_at=published.updated_at
-    )
 
 
 @router.get("/checkups", response_model=list[MemberCheckUp])

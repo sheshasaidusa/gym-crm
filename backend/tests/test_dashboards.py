@@ -43,7 +43,7 @@ async def test_trainer_dashboard_counts_only_their_clients(client: AsyncClient, 
         trainer_id=coach.user_id,
     )
     await checkup(client, owner, b["id"], days(-2), 80)
-    # Someone else's client, and a client with no plan at all.
+    # Someone else's client, and a client with no membership at all.
     await make_member(
         client, owner, phone="9000000003", name="Chandu", membership=ms, trainer_id=other.user_id
     )
@@ -59,8 +59,6 @@ async def test_trainer_dashboard_counts_only_their_clients(client: AsyncClient, 
     # Asha has never had a check-up; Bala has one; Dev has no running membership.
     assert board["checkups_due"] == 1
     assert [r["name"] for r in board["checkups_due_list"]] == ["Asha"]
-    # Both running clients lack a published plan.
-    assert board["without_plan"] == 2
 
 
 async def test_trainer_dashboard_access(client: AsyncClient, owner: Account):

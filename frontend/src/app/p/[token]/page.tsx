@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 
-import { PlanView } from "@/components/plan-view";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { components } from "@/lib/api/schema";
 import { formatDate, STATUS_META } from "@/lib/format";
@@ -46,7 +45,7 @@ export default async function MemberPreviewPage({ params }: { params: Promise<{ 
   }
   if (!data) notFound();
 
-  const { gym, membership, progress, plan } = data;
+  const { gym, membership, progress } = data;
   const change = progress?.weight_change_kg;
 
   return (
@@ -65,7 +64,7 @@ export default async function MemberPreviewPage({ params }: { params: Promise<{ 
         </div>
         <div className="mx-auto mt-6 max-w-lg">
           <h1 className="text-2xl font-semibold">Hi {data.first_name} 👋</h1>
-          <p className="text-sm opacity-90">Your membership, plan and progress in one place.</p>
+          <p className="text-sm opacity-90">Your membership and progress in one place.</p>
         </div>
       </header>
 
@@ -162,30 +161,8 @@ export default async function MemberPreviewPage({ params }: { params: Promise<{ 
           </Card>
         )}
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Your workout & diet plan</CardTitle>
-            {plan && data.plan_updated_at && (
-              <CardDescription>
-                Updated {formatDate(data.plan_updated_at.slice(0, 10))} · prepared with your trainer
-              </CardDescription>
-            )}
-          </CardHeader>
-          <CardContent>
-            {plan ? (
-              <PlanView plan={plan} />
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                Your trainer is preparing your plan. It will appear here once it&apos;s ready.
-              </p>
-            )}
-          </CardContent>
-        </Card>
-
         <p className="px-2 text-center text-xs text-muted-foreground">
-          This plan is general fitness guidance, not medical advice. Stop and tell your trainer if
-          anything causes pain, and check with a doctor before starting if you have a health
-          condition. Please don&apos;t share this private link.
+          Please don&apos;t share this private link.
         </p>
       </div>
     </main>

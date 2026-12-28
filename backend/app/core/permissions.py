@@ -44,7 +44,6 @@ class Cap(enum.StrEnum):
     PLANS_MANAGE = "plans_manage"  # membership products and prices
     # Coaching
     CHECKUPS = "checkups"  # record and edit check-ups
-    WORKOUT_PLANS = "workout_plans"  # create, edit and publish workout and diet plans
     # Leads
     LEADS = "leads"  # the whole pipeline
     LEADS_OWN = "leads_own"  # add leads (assigned to yourself) and work your own
@@ -80,7 +79,6 @@ CAPS: dict[Cap, frozenset[Role]] = {
     Cap.FINANCE: frozenset({OWNER, MANAGER}),
     Cap.PLANS_MANAGE: frozenset({OWNER, MANAGER}),
     Cap.CHECKUPS: frozenset({OWNER, MANAGER, TRAINER}),
-    Cap.WORKOUT_PLANS: frozenset({OWNER, MANAGER, TRAINER}),
     Cap.LEADS: frozenset({OWNER, MANAGER, DESK, SALES}),
     Cap.LEADS_OWN: frozenset({TRAINER}),
     Cap.LEADS_CONVERT: frozenset({OWNER, MANAGER, DESK, SALES}),

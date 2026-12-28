@@ -7,9 +7,8 @@
 
 1. Push the branch to GitHub.
 2. In Render: **New → Blueprint**, connect the repo and pick the branch with `render.yaml`.
-3. Render asks for `ANTHROPIC_API_KEY`. Leave it blank to skip AI plans (you can add it later).
-4. Click **Apply**. The first build takes a few minutes.
-5. Open `https://gym-crm-web.onrender.com`, use **Sign up** to create your gym, then log in.
+3. Click **Apply**. The first build takes a few minutes.
+4. Open `https://gym-crm-web.onrender.com`, use **Sign up** to create your gym, then log in.
 
 If Render says a service name is taken, it adds a suffix to the URL. Then update `FRONTEND_URL` and
 `CORS_ORIGINS` on the API service and `BACKEND_URL` on the web service to the real addresses.

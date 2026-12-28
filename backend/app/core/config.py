@@ -52,13 +52,6 @@ class Settings(BaseSettings):
     s3_access_key_id: str | None = None
     s3_secret_access_key: str | None = None
 
-    # AI plan generation (Anthropic). ANTHROPIC_API_KEY is read by the SDK; leave unset to
-    # disable generation (the UI explains how to enable it).
-    anthropic_api_key: str | None = None
-    ai_model: str = "claude-opus-5-5"
-    ai_effort: Literal["low", "medium", "high"] = "medium"
-    ai_monthly_plan_limit: int = 100  # per gym
-
     # Error monitoring. Leave SENTRY_DSN unset to disable. No personal data is sent.
     sentry_dsn: str | None = None
     sentry_traces_sample_rate: float = 0.0
