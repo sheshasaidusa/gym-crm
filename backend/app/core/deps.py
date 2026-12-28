@@ -1,6 +1,8 @@
+import hmac
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import timedelta
 from typing import TYPE_CHECKING, Annotated
 
 import jwt
@@ -8,7 +10,9 @@ from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.db import get_db
+from app.core.app_tokens import app_user_of
+from app.core.config import settings
+from app.core.db import get_db, utcnow
 from app.core.security import decode_token
 from app.modules.auth.models import User
 from app.modules.gyms.models import Role, StaffMembership
@@ -84,6 +88,38 @@ class MemberContext:
 
     member: Member
     gym_id: uuid.UUID
+    app_locked: bool = False  # in the gym app, with a membership that ended too long ago
+
+
+LAST_SEEN_EVERY = timedelta(hours=1)  # "last opened" needs no more detail, so write rarely
+
+
+async def _app_member_context(token: str, app_gym: str, db: AsyncSession) -> MemberContext:
+    """Someone in the gym app: their Supabase sign-in plus which gym's app they're in."""
+    from app.modules.app_access.service import app_open_until, is_locked
+    from app.modules.gyms.models import Gym
+    from app.modules.member_app.models import MemberAccount
+    from app.modules.members.service import gym_today
+
+    try:
+        app_user_id = await app_user_of(token)
+        app_gym_id = uuid.UUID(app_gym)
+    except (jwt.PyJWTError, ValueError) as exc:
+        raise _unauthorized("Invalid or expired token") from exc
+    account = await db.scalar(
+        select(MemberAccount)
+        .join(Gym, Gym.id == MemberAccount.gym_id)
+        .where(Gym.app_gym_id == app_gym_id, MemberAccount.app_user_id == app_user_id)
+    )
+    if account is None:  # never used a code, or staff turned them off
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "This account needs a code from the gym")
+    member = await db.get_one(Member, account.member_id)
+    now = utcnow()
+    if account.app_last_seen_at is None or now - account.app_last_seen_at > LAST_SEEN_EVERY:
+        account.app_last_seen_at = now
+        await db.commit()
+    locked = is_locked(await app_open_until(db, member.id), await gym_today(db, account.gym_id))
+    return MemberContext(member=member, gym_id=account.gym_id, app_locked=locked)
 
 
 async def get_member_context(request: Request, db: DbSession) -> MemberContext:
@@ -91,6 +127,8 @@ async def get_member_context(request: Request, db: DbSession) -> MemberContext:
 
     auth = request.headers.get("Authorization", "")
     token = auth[7:].strip() if auth.lower().startswith("bearer ") else None
+    if token and (app_gym := request.headers.get("X-App-Gym")):
+        return await _app_member_context(token, app_gym, db)
     token = token or request.cookies.get(MEMBER_ACCESS_COOKIE)
     if not token:
         raise _unauthorized()
@@ -122,6 +160,26 @@ async def get_member_context(request: Request, db: DbSession) -> MemberContext:
 
 
 CurrentMember = Annotated[MemberContext, Depends(get_member_context)]
+
+
+async def get_unlocked_member(ctx: CurrentMember) -> MemberContext:
+    if ctx.app_locked:
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, "Your membership has ended. Renew it to open the app."
+        )
+    return ctx
+
+
+# Everything but /api/m/me, which the locked screen still needs to say what ended and when.
+UnlockedMember = Annotated[MemberContext, Depends(get_unlocked_member)]
+
+
+async def require_app_server(request: Request) -> None:
+    """The gym app's own server functions, which hold a shared secret. Never a phone."""
+    expected = settings.app_server_key
+    given = request.headers.get("X-App-Server-Key", "")
+    if not expected or not hmac.compare_digest(given.encode(), expected.encode()):
+        raise _unauthorized("Unknown app server")
 
 
 @dataclass(frozen=True)

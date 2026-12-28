@@ -117,6 +117,9 @@ class MemberMe(BaseModel):
     membership: PublicMembership | None
     progress: PublicProgress | None
     next_checkup_on: date | None  # when their next check-up is due (today or earlier = due now)
+    # The gym app only: the last day it stays open (membership end plus the grace period).
+    app_open_until: date | None
+    app_locked: bool
 
 
 class MemberCheckUp(BaseModel):

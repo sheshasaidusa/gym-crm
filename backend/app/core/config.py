@@ -69,6 +69,12 @@ class Settings(BaseSettings):
     frontend_url: str = "http://localhost:3000"
     member_refresh_token_days: int = 30  # members stay signed in on their phone
 
+    # The gym app. Its accounts live in Supabase: APP_SUPABASE_URL is where the public keys that
+    # sign them are published, and APP_SERVER_KEY is the secret its server functions send us.
+    # Leave both unset to refuse the app altogether.
+    app_supabase_url: str | None = None
+    app_server_key: str | None = None
+
     @field_validator("database_url")
     @classmethod
     def _async_driver(cls, url: str) -> str:
@@ -106,6 +112,8 @@ def check_production(s: Settings) -> list[str]:
         problems.append("use Postgres for DATABASE_URL (SQLite is for local development)")
     if s.scheduler == "inprocess":
         problems.append('set SCHEDULER=celery (and run the worker) or "off"')
+    if s.app_server_key is not None and len(s.app_server_key) < 32:
+        problems.append("set a strong APP_SERVER_KEY (32+ characters), or leave it unset")
     if problems:
         raise RuntimeError("Production settings need fixing: " + "; ".join(problems))
     warnings = []

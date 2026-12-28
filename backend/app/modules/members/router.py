@@ -71,7 +71,7 @@ async def load_membership(db: DbSession, gym_id: uuid.UUID, membership_id: uuid.
     return m
 
 
-def _filtered(
+def filter_members(
     stmt: Select,
     gym_id: uuid.UUID,
     q: str | None,
@@ -118,7 +118,7 @@ async def list_members(
         .outerjoin(CurrentMembership, CurrentMembership.id == current_membership_id(today))
         .outerjoin(User, User.id == Member.trainer_id)
     )
-    stmt = scope_members(_filtered(stmt, ctx.gym_id, q, branch_id, trainer_id, tag), ctx)
+    stmt = scope_members(filter_members(stmt, ctx.gym_id, q, branch_id, trainer_id, tag), ctx)
     if status_ == "active":
         stmt = stmt.where(member_status.in_([Status.ACTIVE.value, Status.EXPIRING.value]))
     elif status_:
@@ -151,7 +151,7 @@ async def member_counts(
         .select_from(Member)
         .outerjoin(CurrentMembership, CurrentMembership.id == current_membership_id(today))
     )
-    stmt = scope_members(_filtered(stmt, ctx.gym_id, q, branch_id, trainer_id, tag), ctx)
+    stmt = scope_members(filter_members(stmt, ctx.gym_id, q, branch_id, trainer_id, tag), ctx)
     stmt = stmt.group_by(member_status)
     counts = MemberCounts()
     for key, n in (await db.execute(stmt)).all():

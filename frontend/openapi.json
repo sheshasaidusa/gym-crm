@@ -2327,6 +2327,340 @@
         }
       }
     },
+    "/api/app-access": {
+      "get": {
+        "tags": [
+          "app-access"
+        ],
+        "summary": "List Access",
+        "operationId": "list_access_api_app_access_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "none",
+                    "code",
+                    "using",
+                    "off"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 25,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_AppAccessItem_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/app-access/counts": {
+      "get": {
+        "tags": [
+          "app-access"
+        ],
+        "summary": "Access Counts",
+        "operationId": "access_counts_api_app_access_counts_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppAccessCounts"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/app-access/codes": {
+      "post": {
+        "tags": [
+          "app-access"
+        ],
+        "summary": "Make Codes",
+        "description": "A code each for one or more members. Members who don't need one, or can't have one, are\nskipped, so a code that was already sent keeps working.",
+        "operationId": "make_codes_api_app_access_codes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MakeCodesIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MakeCodesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/app-access/{member_id}/code": {
+      "delete": {
+        "tags": [
+          "app-access"
+        ],
+        "summary": "Cancel Code",
+        "operationId": "cancel_code_api_app_access__member_id__code_delete",
+        "parameters": [
+          {
+            "name": "member_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Member Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/app-access/{member_id}": {
+      "delete": {
+        "tags": [
+          "app-access"
+        ],
+        "summary": "Turn Off",
+        "description": "Disconnects the app account. They need a new code to get back in.",
+        "operationId": "turn_off_api_app_access__member_id__delete",
+        "parameters": [
+          {
+            "name": "member_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Member Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/app-server/link": {
+      "post": {
+        "tags": [
+          "app-server"
+        ],
+        "summary": "Link",
+        "operationId": "link_api_app_server_link_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/app-server/unlink": {
+      "post": {
+        "tags": [
+          "app-server"
+        ],
+        "summary": "Unlink",
+        "description": "Someone deleted their app account: forget it at every gym. Safe to repeat.",
+        "operationId": "unlink_api_app_server_unlink_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnlinkIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/members/{member_id}/checkups": {
       "get": {
         "tags": [
@@ -5881,6 +6215,145 @@
         ],
         "title": "AnalyticsOut"
       },
+      "AppAccessCounts": {
+        "properties": {
+          "all": {
+            "type": "integer",
+            "title": "All",
+            "default": 0
+          },
+          "none": {
+            "type": "integer",
+            "title": "None",
+            "default": 0
+          },
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 0
+          },
+          "using": {
+            "type": "integer",
+            "title": "Using",
+            "default": 0
+          },
+          "off": {
+            "type": "integer",
+            "title": "Off",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "AppAccessCounts"
+      },
+      "AppAccessItem": {
+        "properties": {
+          "member_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Member Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "phone": {
+            "type": "string",
+            "title": "Phone"
+          },
+          "membership_status": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "none",
+              "code",
+              "using",
+              "off"
+            ],
+            "title": "State"
+          },
+          "can_make_code": {
+            "type": "boolean",
+            "title": "Can Make Code"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "code_expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code Expires At"
+          },
+          "joined_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Joined At"
+          },
+          "last_opened_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Opened At"
+          },
+          "turned_off_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Turned Off At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "member_id",
+          "name",
+          "phone",
+          "membership_status",
+          "state",
+          "can_make_code",
+          "code",
+          "code_expires_at",
+          "joined_at",
+          "last_opened_at",
+          "turned_off_at"
+        ],
+        "title": "AppAccessItem"
+      },
       "AppAccessOut": {
         "properties": {
           "status": {
@@ -8355,6 +8828,11 @@
               }
             ],
             "title": "Onboarding Completed At"
+          },
+          "app_enabled": {
+            "type": "boolean",
+            "title": "App Enabled",
+            "default": false
           }
         },
         "type": "object",
@@ -9931,6 +10409,64 @@
         "type": "object",
         "title": "LeadUpdate"
       },
+      "LinkIn": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "Code"
+          },
+          "app_user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "App User Id"
+          },
+          "app_gym_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "App Gym Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "app_user_id",
+          "app_gym_id"
+        ],
+        "title": "LinkIn"
+      },
+      "LinkOut": {
+        "properties": {
+          "app_gym_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "App Gym Id"
+          },
+          "first_name": {
+            "type": "string",
+            "title": "First Name"
+          },
+          "open_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open Until"
+          }
+        },
+        "type": "object",
+        "required": [
+          "app_gym_id",
+          "first_name",
+          "open_until"
+        ],
+        "title": "LinkOut"
+      },
       "LoginIn": {
         "properties": {
           "email": {
@@ -9979,6 +10515,46 @@
           "leads"
         ],
         "title": "LostReason"
+      },
+      "MakeCodesIn": {
+        "properties": {
+          "member_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Member Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "member_ids"
+        ],
+        "title": "MakeCodesIn"
+      },
+      "MakeCodesOut": {
+        "properties": {
+          "made": {
+            "type": "integer",
+            "title": "Made"
+          },
+          "skipped": {
+            "items": {
+              "$ref": "#/components/schemas/SkippedMember"
+            },
+            "type": "array",
+            "title": "Skipped"
+          }
+        },
+        "type": "object",
+        "required": [
+          "made",
+          "skipped"
+        ],
+        "title": "MakeCodesOut"
       },
       "MeOut": {
         "properties": {
@@ -10638,6 +11214,22 @@
               }
             ],
             "title": "Next Checkup On"
+          },
+          "app_open_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "App Open Until"
+          },
+          "app_locked": {
+            "type": "boolean",
+            "title": "App Locked"
           }
         },
         "type": "object",
@@ -10649,7 +11241,9 @@
           "trainer_phone",
           "membership",
           "progress",
-          "next_checkup_on"
+          "next_checkup_on",
+          "app_open_until",
+          "app_locked"
         ],
         "title": "MemberMe"
       },
@@ -11766,6 +12360,37 @@
           "created_at"
         ],
         "title": "NotificationOut"
+      },
+      "Page_AppAccessItem_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AppAccessItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "Page[AppAccessItem]"
       },
       "Page_AuditOut_": {
         "properties": {
@@ -13582,6 +14207,35 @@
         ],
         "title": "SignupIn"
       },
+      "SkippedMember": {
+        "properties": {
+          "member_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Member Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "using",
+              "has_code",
+              "no_membership"
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "member_id",
+          "name",
+          "reason"
+        ],
+        "title": "SkippedMember"
+      },
       "SourceCount": {
         "properties": {
           "source": {
@@ -14129,6 +14783,20 @@
           "assigned_to"
         ],
         "title": "TrialRow"
+      },
+      "UnlinkIn": {
+        "properties": {
+          "app_user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "App User Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "app_user_id"
+        ],
+        "title": "UnlinkIn"
       },
       "Upcoming": {
         "properties": {

@@ -797,6 +797,135 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/app-access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Access */
+        get: operations["list_access_api_app_access_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app-access/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Access Counts */
+        get: operations["access_counts_api_app_access_counts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app-access/codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make Codes
+         * @description A code each for one or more members. Members who don't need one, or can't have one, are
+         *     skipped, so a code that was already sent keeps working.
+         */
+        post: operations["make_codes_api_app_access_codes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app-access/{member_id}/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Cancel Code */
+        delete: operations["cancel_code_api_app_access__member_id__code_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app-access/{member_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Turn Off
+         * @description Disconnects the app account. They need a new code to get back in.
+         */
+        delete: operations["turn_off_api_app_access__member_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app-server/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Link */
+        post: operations["link_api_app_server_link_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app-server/unlink": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unlink
+         * @description Someone deleted their app account: forget it at every gym. Safe to repeat.
+         */
+        post: operations["unlink_api_app_server_unlink_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/members/{member_id}/checkups": {
         parameters: {
             query?: never;
@@ -1891,6 +2020,64 @@ export interface components {
             /** Absent 14 Days */
             absent_14_days?: number | null;
         };
+        /** AppAccessCounts */
+        AppAccessCounts: {
+            /**
+             * All
+             * @default 0
+             */
+            all: number;
+            /**
+             * None
+             * @default 0
+             */
+            none: number;
+            /**
+             * Code
+             * @default 0
+             */
+            code: number;
+            /**
+             * Using
+             * @default 0
+             */
+            using: number;
+            /**
+             * Off
+             * @default 0
+             */
+            off: number;
+        };
+        /** AppAccessItem */
+        AppAccessItem: {
+            /**
+             * Member Id
+             * Format: uuid
+             */
+            member_id: string;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string;
+            membership_status: components["schemas"]["Status"];
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "none" | "code" | "using" | "off";
+            /** Can Make Code */
+            can_make_code: boolean;
+            /** Code */
+            code: string | null;
+            /** Code Expires At */
+            code_expires_at: string | null;
+            /** Joined At */
+            joined_at: string | null;
+            /** Last Opened At */
+            last_opened_at: string | null;
+            /** Turned Off At */
+            turned_off_at: string | null;
+        };
         /** AppAccessOut */
         AppAccessOut: {
             /**
@@ -2672,6 +2859,11 @@ export interface components {
             profile?: components["schemas"]["GymProfile"] | null;
             /** Onboarding Completed At */
             onboarding_completed_at?: string | null;
+            /**
+             * App Enabled
+             * @default false
+             */
+            app_enabled: boolean;
         };
         /** GymProfile */
         GymProfile: {
@@ -3091,6 +3283,33 @@ export interface components {
             /** Notes */
             notes?: string | null;
         };
+        /** LinkIn */
+        LinkIn: {
+            /** Code */
+            code: string;
+            /**
+             * App User Id
+             * Format: uuid
+             */
+            app_user_id: string;
+            /**
+             * App Gym Id
+             * Format: uuid
+             */
+            app_gym_id: string;
+        };
+        /** LinkOut */
+        LinkOut: {
+            /**
+             * App Gym Id
+             * Format: uuid
+             */
+            app_gym_id: string;
+            /** First Name */
+            first_name: string;
+            /** Open Until */
+            open_until: string | null;
+        };
         /** LoginIn */
         LoginIn: {
             /**
@@ -3109,6 +3328,18 @@ export interface components {
             reason: string;
             /** Leads */
             leads: number;
+        };
+        /** MakeCodesIn */
+        MakeCodesIn: {
+            /** Member Ids */
+            member_ids: string[];
+        };
+        /** MakeCodesOut */
+        MakeCodesOut: {
+            /** Made */
+            made: number;
+            /** Skipped */
+            skipped: components["schemas"]["SkippedMember"][];
         };
         /** MeOut */
         MeOut: {
@@ -3295,6 +3526,10 @@ export interface components {
             progress: components["schemas"]["PublicProgress"] | null;
             /** Next Checkup On */
             next_checkup_on: string | null;
+            /** App Open Until */
+            app_open_until: string | null;
+            /** App Locked */
+            app_locked: boolean;
         };
         /** MemberMonth */
         MemberMonth: {
@@ -3580,6 +3815,17 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** Page[AppAccessItem] */
+        Page_AppAccessItem_: {
+            /** Items */
+            items: components["schemas"]["AppAccessItem"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
         };
         /** Page[AuditOut] */
         Page_AuditOut_: {
@@ -4153,6 +4399,21 @@ export interface components {
             /** Phone */
             phone?: string | null;
         };
+        /** SkippedMember */
+        SkippedMember: {
+            /**
+             * Member Id
+             * Format: uuid
+             */
+            member_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "using" | "has_code" | "no_membership";
+        };
         /** SourceCount */
         SourceCount: {
             source: components["schemas"]["LeadSource"];
@@ -4362,6 +4623,14 @@ export interface components {
             trial_at: string;
             /** Assigned To */
             assigned_to: string | null;
+        };
+        /** UnlinkIn */
+        UnlinkIn: {
+            /**
+             * App User Id
+             * Format: uuid
+             */
+            app_user_id: string;
         };
         /** Upcoming */
         Upcoming: {
@@ -6146,6 +6415,226 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_access_api_app_access_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                state?: ("none" | "code" | "using" | "off") | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_AppAccessItem_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    access_counts_api_app_access_counts_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppAccessCounts"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    make_codes_api_app_access_codes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MakeCodesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MakeCodesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_code_api_app_access__member_id__code_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    turn_off_api_app_access__member_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    link_api_app_server_link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unlink_api_app_server_unlink_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnlinkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };

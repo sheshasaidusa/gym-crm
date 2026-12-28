@@ -16,11 +16,13 @@ from app.core.deps import (
     MEMBER_REFRESH_COOKIE,
     CurrentMember,
     DbSession,
+    UnlockedMember,
 )
 from app.core.permissions import Cap, ctx_with, ensure_member_visible
 from app.core.ratelimit import RateLimiter
 from app.core.security import decode_token
 from app.core.storage import get_storage
+from app.modules.app_access.service import app_open_until
 from app.modules.attendance import service as attendance
 from app.modules.attendance.schemas import VisitHistory
 from app.modules.audit import service as audit
@@ -253,17 +255,19 @@ async def me(ctx: CurrentMember, response: Response, db: DbSession):
         membership=service.membership_view(member, today),
         progress=service.progress_view(checkups),
         next_checkup_on=next_checkup,
+        app_open_until=await app_open_until(db, member.id),
+        app_locked=ctx.app_locked,
     )
 
 
 @router.get("/attendance", response_model=VisitHistory)
-async def attendance_history(ctx: CurrentMember, response: Response, db: DbSession):
+async def attendance_history(ctx: UnlockedMember, response: Response, db: DbSession):
     _no_store(response)
     return await attendance.history(db, ctx.member.id, await gym_today(db, ctx.gym_id))
 
 
 @router.get("/checkups", response_model=list[MemberCheckUp])
-async def checkups(ctx: CurrentMember, response: Response, db: DbSession):
+async def checkups(ctx: UnlockedMember, response: Response, db: DbSession):
     _no_store(response)
     rows = await db.scalars(
         select(CheckUp)
@@ -292,7 +296,7 @@ async def checkups(ctx: CurrentMember, response: Response, db: DbSession):
 
 
 @router.get("/checkup-photos/{photo_id}", response_class=Response)
-async def checkup_photo(photo_id: uuid.UUID, ctx: CurrentMember, db: DbSession):
+async def checkup_photo(photo_id: uuid.UUID, ctx: UnlockedMember, db: DbSession):
     # Only the member's own photos; anyone else's looks like a missing one.
     photo = await db.scalar(
         select(CheckUpPhoto)
