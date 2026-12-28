@@ -10420,18 +10420,12 @@
             "type": "string",
             "format": "uuid",
             "title": "App User Id"
-          },
-          "app_gym_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "App Gym Id"
           }
         },
         "type": "object",
         "required": [
           "code",
-          "app_user_id",
-          "app_gym_id"
+          "app_user_id"
         ],
         "title": "LinkIn"
       },

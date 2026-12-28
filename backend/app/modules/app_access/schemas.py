@@ -53,7 +53,6 @@ class MakeCodesOut(BaseModel):
 class LinkIn(BaseModel):
     code: str = Field(max_length=20)
     app_user_id: uuid.UUID
-    app_gym_id: uuid.UUID
 
     @field_validator("code")
     @classmethod

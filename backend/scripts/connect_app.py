@@ -4,7 +4,7 @@
     python scripts/connect_app.py <crm gym id> <app gym id>
     python scripts/connect_app.py <crm gym id> --off      # hide App access again
 
-The app gym id is the gym's id in the app's Supabase project (`gymId` in its brand file). Changing
+The app gym id is the gym's id in the app's Supabase project (its row in the `gyms` table). Changing
 it for a gym whose members already use the app disconnects them, so that needs --force.
 """
 

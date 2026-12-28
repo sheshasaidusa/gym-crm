@@ -209,14 +209,14 @@ code_limiter = RateLimiter(10, 15 * 60, "Too many tries. Wait 15 minutes and try
 @server_router.post("/link", response_model=LinkOut)
 async def link(body: LinkIn, db: DbSession):
     code_limiter.check(str(body.app_user_id))
-    account = await service.use_code(db, body.code, body.app_user_id, body.app_gym_id)
+    account = await service.use_code(db, body.code, body.app_user_id)
     member = await db.get_one(Member, account.member_id)
     gym = await db.get_one(Gym, account.gym_id)
     open_until = await service.app_open_until(db, member.id)
     locks_at = await service.locks_at(db, member.id, gym)
     await db.commit()
     return LinkOut(
-        app_gym_id=body.app_gym_id,
+        app_gym_id=gym.app_gym_id,
         first_name=member.name.split()[0],
         open_until=open_until,
         locks_at=locks_at,

@@ -113,10 +113,9 @@ def disconnect(account: MemberAccount) -> None:
     account.app_last_seen_at = None
 
 
-async def use_code(
-    db: AsyncSession, code: str, app_user_id: uuid.UUID, app_gym_id: uuid.UUID
-) -> MemberAccount:
-    """Ties an app account to the member the code was made for. Safe to repeat: the same account
+async def use_code(db: AsyncSession, code: str, app_user_id: uuid.UUID) -> MemberAccount:
+    """Ties an app account to the member the code was made for, at that member's gym: every gym
+    shares one app, and codes are unique across gyms. Safe to repeat: the same account
     sending the same code again gets the same answer, so a lost reply never wastes a code."""
     # One message for every kind of wrong code, so guessing teaches nothing.
     wrong = HTTPException(
@@ -129,7 +128,7 @@ async def use_code(
     account = await db.scalar(
         select(MemberAccount)
         .join(Gym, Gym.id == MemberAccount.gym_id)
-        .where(MemberAccount.app_code == code, Gym.app_gym_id == app_gym_id)
+        .where(MemberAccount.app_code == code, Gym.app_gym_id.is_not(None))
     )
     if account is None:
         raise wrong

@@ -3292,11 +3292,6 @@ export interface components {
              * Format: uuid
              */
             app_user_id: string;
-            /**
-             * App Gym Id
-             * Format: uuid
-             */
-            app_gym_id: string;
         };
         /** LinkOut */
         LinkOut: {
