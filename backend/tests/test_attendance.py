@@ -122,7 +122,7 @@ async def test_branch_bound_desk_only_checks_in_their_branch(client: AsyncClient
 async def test_history_and_streak(client: AsyncClient, owner: Account, sessions):
     member = await make_member(client, owner)
     async with sessions() as db:
-        for ago in (0, 8, 15, 40):  # this week, last week, the week before, then a gap
+        for ago in (0, 7, 14, 40):  # this week, last week, the week before, then a gap
             d = today() - timedelta(days=ago)
             db.add(
                 Attendance(
