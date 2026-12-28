@@ -26,6 +26,7 @@ class GymOut(ORMModel):
     checkup_interval_days: int
     profile: GymProfile | None = None
     onboarding_completed_at: datetime | None = None
+    app_enabled: bool = False  # the gym has its member app, so staff can make codes for it
 
     @field_validator("profile", mode="before")
     @classmethod

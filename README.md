@@ -71,6 +71,8 @@ Storage settings: `STORAGE_PROVIDER=local` (`STORAGE_DIR`, default `./uploads`) 
 
 Workout and diet plans, and workout logging, live in the member app (gym-app), not here. Plans and workouts saved before they were removed are still in the `ai_plans` and `workout_sessions` tables, unused.
 
+Members get into that app with a one-time code that staff make on the **App access** page. See [docs/gym-app.md](docs/gym-app.md).
+
 **Phase 6: leads pipeline (done)**
 - **Leads:** each has a source (walk-in, phone, Instagram, Facebook, Google, referral, website), an interest, the plan they asked about, an assigned person, a next follow-up and notes. Duplicate open leads with the same phone number are blocked.
 - **Board:** a drag-and-drop Kanban board (New → Contacted → Trial booked → Trial done, plus Lost). There's also a list view, filters (mine, unassigned, source, follow-ups due) and stats (open leads, follow-ups due, 30-day new and joined, 90-day conversion rate). Moving a lead to Lost asks why; booking a trial takes an optional trial time.

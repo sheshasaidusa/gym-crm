@@ -49,6 +49,7 @@ Uploaded files (progress photos, expense bills, import files) go to **S3 or Clou
 - **Custom domain:** add it in Vercel, then update `FRONTEND_URL`.
 - **Optional services:**
   - Sentry: `SENTRY_DSN` in Render, plus `NEXT_PUBLIC_SENTRY_DSN` and `SENTRY_DSN` in Vercel.
+- **The gym app:** see [gym-app.md](gym-app.md).
 
 > **Cost:** Vercel's free tier covers the web app. On Render you pay for the API, the worker, Postgres and Redis. The Blueprint page shows the total before you confirm. Free Render instances sleep when idle, which stops reminders, so use paid plans for the API and the worker.
 

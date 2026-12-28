@@ -61,6 +61,13 @@ class Gym(IdMixin, TimestampMixin, Base):
     profile: Mapped[dict | None] = mapped_column(JSON)
     # Set when the owner finishes (or leaves) the onboarding wizard. Null = still to do.
     onboarding_completed_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    # This gym's id in the member app's own database. Null = the gym has no app yet, which hides
+    # App access. Set by us with scripts/connect_app.py, never by the gym.
+    app_gym_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, unique=True)
+
+    @property
+    def app_enabled(self) -> bool:
+        return self.app_gym_id is not None
 
 
 class Branch(IdMixin, TenantMixin, TimestampMixin, Base):

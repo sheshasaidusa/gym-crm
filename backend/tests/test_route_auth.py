@@ -6,12 +6,17 @@ cross-tenant data leak. Add genuinely public routes to PUBLIC below, with care.
 
 from fastapi.routing import APIRoute
 
-from app.core.deps import get_device, get_member_context, get_tenant_context
+from app.core.deps import (
+    get_device,
+    get_member_context,
+    get_tenant_context,
+    require_app_server,
+)
 from app.main import app
 
-# Callers that count as authenticated: staff, members (who only reach /api/m/*) and scanners
-# (who only post punches).
-AUTH_DEPENDENCIES = {get_tenant_context, get_member_context, get_device}
+# Callers that count as authenticated: staff, members (who only reach /api/m/*), scanners
+# (who only post punches) and the gym app's server functions (who only link app accounts).
+AUTH_DEPENDENCIES = {get_tenant_context, get_member_context, get_device, require_app_server}
 
 PUBLIC = {
     ("GET", "/api/health"),

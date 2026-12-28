@@ -10,6 +10,8 @@ from app.core.deps import DbSession
 from app.core.monitoring import RequestContextMiddleware, configure_logging, init_sentry
 from app.core.scheduler import run_scheduler
 from app.modules.analytics.router import router as analytics_router
+from app.modules.app_access.router import router as app_access_router
+from app.modules.app_access.router import server_router as app_server_router
 from app.modules.attendance.router import router as attendance_router
 from app.modules.audit.router import router as audit_router
 from app.modules.auth.router import router as auth_router
@@ -78,6 +80,8 @@ def create_app() -> FastAPI:
     api.include_router(members_router)
     api.include_router(member_access_router)
     api.include_router(member_app_router)
+    api.include_router(app_access_router)
+    api.include_router(app_server_router)
     api.include_router(checkups_router)
     api.include_router(leads_router)
     api.include_router(finance_router)

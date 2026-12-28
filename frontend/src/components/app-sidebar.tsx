@@ -9,6 +9,7 @@ import {
   LogOutIcon,
   ScanLineIcon,
   SettingsIcon,
+  SmartphoneIcon,
   UsersIcon,
   WalletIcon,
   type LucideIcon,
@@ -59,6 +60,8 @@ type NavItem = {
   icon: LucideIcon;
   /** Shown when the user holds any of these capabilities (all users if omitted). */
   caps?: string[];
+  /** Only for gyms that have their member app. */
+  needsApp?: boolean;
 };
 
 const NAV: { label: string; items: NavItem[] }[] = [
@@ -91,6 +94,13 @@ const NAV: { label: string; items: NavItem[] }[] = [
         href: "/checkups",
         icon: HeartPulseIcon,
         caps: ["members_view"],
+      },
+      {
+        title: "App access",
+        href: "/app-access",
+        icon: SmartphoneIcon,
+        caps: ["members_view"],
+        needsApp: true,
       },
       { title: "Leads", href: "/leads", icon: MagnetIcon, caps: ["leads", "leads_own"] },
     ],
@@ -184,6 +194,7 @@ export function AppSidebar() {
             <SidebarMenu>
               {group.items
                 .filter((item) => !me.data || !item.caps || item.caps.some(can.has))
+                .filter((item) => !item.needsApp || me.data?.gym.app_enabled)
                 .map((item) => (
                   <SidebarMenuItem key={item.href}>
                     <SidebarMenuButton
