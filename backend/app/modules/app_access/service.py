@@ -6,13 +6,14 @@ that member to the app account that used it.
 
 import secrets
 import uuid
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 
 from fastapi import HTTPException, status
 from sqlalchemy import ColumnElement, and_, case, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.dates import zone
 from app.core.db import utcnow
 from app.modules.gyms.models import Gym
 from app.modules.member_app.models import MemberAccount
@@ -42,6 +43,15 @@ async def app_open_until(db: AsyncSession, member_id: uuid.UUID) -> date | None:
     """The last day the app stays open, or None if they have never had a membership."""
     end = await db.scalar(select(last_end_date()).where(Member.id == member_id))
     return end + timedelta(days=GRACE_DAYS) if end else None
+
+
+async def locks_at(db: AsyncSession, member_id: uuid.UUID, gym: Gym) -> datetime | None:
+    """The moment the app locks: midnight at the gym after its last open day."""
+    last = await app_open_until(db, member_id)
+    if last is None:
+        return None
+    local = datetime.combine(last + timedelta(days=1), time.min, zone(gym.timezone))
+    return local.astimezone(UTC)
 
 
 def stays_open(end: date | None, today: date) -> bool:

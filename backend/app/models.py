@@ -2,6 +2,7 @@
 
 from app.core.db import Base
 from app.modules.ai_plans.models import AIPlan
+from app.modules.app_access.models import AppAccessChange
 from app.modules.attendance.models import Attendance, Device
 from app.modules.audit.models import AuditLog
 from app.modules.auth.models import User
@@ -19,6 +20,7 @@ from app.modules.workouts.models import WorkoutSession
 
 __all__ = [
     "AIPlan",
+    "AppAccessChange",
     "Attendance",
     "AuditLog",
     "Base",

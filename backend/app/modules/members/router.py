@@ -11,6 +11,7 @@ from app.core.deps import DbSession, TenantContext
 from app.core.permissions import Cap, can, ctx_with, ensure_member_visible, scope_members
 from app.core.schemas import Page
 from app.core.security import generate_url_token
+from app.modules.app_access.sync import AppSync, AppSyncDep
 from app.modules.audit import service as audit
 from app.modules.auth.models import User
 from app.modules.members import service
@@ -233,7 +234,9 @@ async def update_member(member_id: uuid.UUID, body: MemberUpdate, ctx: EditConte
 
 
 @router.delete("/members/{member_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_member(member_id: uuid.UUID, ctx: DeleteContext, db: DbSession) -> None:
+async def delete_member(
+    member_id: uuid.UUID, ctx: DeleteContext, db: DbSession, app: AppSyncDep
+) -> None:
     from app.core.storage import get_storage
     from app.modules.checkups.models import CheckUp, CheckUpPhoto
 
@@ -245,6 +248,7 @@ async def delete_member(member_id: uuid.UUID, ctx: DeleteContext, db: DbSession)
             .where(CheckUp.member_id == member.id)
         )
     ).all()
+    await app.changed(db, member.id)
     await db.delete(member)
     audit.record(db, ctx, "member.deleted", f"Deleted member {member.name} ({member.phone})")
     await db.commit()
@@ -304,7 +308,9 @@ async def assign_trainer(
     response_model=MemberOut,
     status_code=status.HTTP_201_CREATED,
 )
-async def add_membership(member_id: uuid.UUID, body: MembershipIn, ctx: EditContext, db: DbSession):
+async def add_membership(
+    member_id: uuid.UUID, body: MembershipIn, ctx: EditContext, db: DbSession, app: AppSyncDep
+):
     member = await load_member_for(db, ctx, member_id)
     today = await service.gym_today(db, ctx.gym_id)
     ms = await service.add_membership(db, ctx.gym_id, member, body, today, ctx.user.id)
@@ -317,6 +323,7 @@ async def add_membership(member_id: uuid.UUID, body: MembershipIn, ctx: EditCont
         ms.id,
         {"member_id": member.id, "total": ms.total},
     )
+    await app.changed(db, member.id)
     await db.commit()
     return await member_out_for(db, ctx, await load_member(db, ctx.gym_id, member_id), today)
 
@@ -327,6 +334,7 @@ async def _membership_action(
     db: DbSession,
     action,
     event: tuple[str, str],  # ("frozen", "Froze")
+    app: AppSync,
 ) -> MemberOut:
     m = await load_membership(db, ctx.gym_id, membership_id)
     ensure_member_visible(ctx, m.member)
@@ -338,13 +346,14 @@ async def _membership_action(
     if key == "frozen":
         summary += f" ({m.freeze_start:%d %b} to {m.freeze_end:%d %b})"
     audit.record(db, ctx, f"membership.{key}", summary, m.id, {"member_id": m.member_id})
+    await app.changed(db, m.member_id)
     await db.commit()
     return await member_out_for(db, ctx, await load_member(db, ctx.gym_id, m.member_id), today)
 
 
 @router.post("/memberships/{membership_id}/freeze", response_model=MemberOut)
 async def freeze_membership(
-    membership_id: uuid.UUID, body: FreezeIn, ctx: EditContext, db: DbSession
+    membership_id: uuid.UUID, body: FreezeIn, ctx: EditContext, db: DbSession, app: AppSyncDep
 ):
     return await _membership_action(
         membership_id,
@@ -352,18 +361,23 @@ async def freeze_membership(
         db,
         lambda m, today: service.freeze(m, body, today),
         ("frozen", "Froze"),
+        app,
     )
 
 
 @router.post("/memberships/{membership_id}/unfreeze", response_model=MemberOut)
-async def unfreeze_membership(membership_id: uuid.UUID, ctx: EditContext, db: DbSession):
+async def unfreeze_membership(
+    membership_id: uuid.UUID, ctx: EditContext, db: DbSession, app: AppSyncDep
+):
     return await _membership_action(
-        membership_id, ctx, db, service.unfreeze, ("unfrozen", "Unfroze")
+        membership_id, ctx, db, service.unfreeze, ("unfrozen", "Unfroze"), app
     )
 
 
 @router.post("/memberships/{membership_id}/cancel", response_model=MemberOut)
-async def cancel_membership(membership_id: uuid.UUID, ctx: DeleteContext, db: DbSession):
+async def cancel_membership(
+    membership_id: uuid.UUID, ctx: DeleteContext, db: DbSession, app: AppSyncDep
+):
     return await _membership_action(
-        membership_id, ctx, db, lambda m, _today: service.cancel(m), ("cancelled", "Cancelled")
+        membership_id, ctx, db, lambda m, _today: service.cancel(m), ("cancelled", "Cancelled"), app
     )

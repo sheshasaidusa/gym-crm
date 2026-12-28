@@ -66,6 +66,7 @@ class LinkOut(BaseModel):
     app_gym_id: uuid.UUID
     first_name: str
     open_until: date | None  # last day the app stays open; null = locked
+    locks_at: datetime | None  # the exact moment that day ends at the gym
 
 
 class UnlinkIn(BaseModel):

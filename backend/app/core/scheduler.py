@@ -17,6 +17,7 @@ STARTUP_DELAY_SECONDS = 20
 
 
 async def _loop() -> None:
+    from app.modules.app_access.sync import send_changes
     from app.modules.reminders.service import run_all_gyms
 
     await asyncio.sleep(STARTUP_DELAY_SECONDS)
@@ -28,6 +29,10 @@ async def _loop() -> None:
                 log.info("Reminder run: %d emails sent across %d gyms", sent, len(results))
         except Exception:
             log.exception("Scheduled reminder run failed")
+        try:
+            await send_changes(SessionLocal)
+        except Exception:
+            log.exception("Telling the gym app about access changes failed")
         await asyncio.sleep(INTERVAL_SECONDS)
 
 

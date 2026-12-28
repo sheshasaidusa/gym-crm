@@ -57,6 +57,9 @@ async def main(args: list[str]) -> None:
         gym.app_gym_id = app_gym_id
         await db.commit()
         print(f"{gym.name}: {'app access is on' if app_gym_id else 'app access is off'}")
+        if app_gym_id is not None:
+            print("When its released app takes codes, require them in the app's Supabase project:")
+            print(f"  update public.gyms set codes_on = true where id = '{app_gym_id}';")
 
 
 if __name__ == "__main__":
