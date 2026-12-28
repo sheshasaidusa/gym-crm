@@ -102,10 +102,10 @@ async def code_for(client: AsyncClient, acct: Account, member_id: str) -> str:
     return (await row(client, acct, member_id))["code"]
 
 
-async def link(client: AsyncClient, code: str, user: uuid.UUID, app_gym=APP_GYM, key=SERVER_KEY):
+async def link(client: AsyncClient, code: str, user: uuid.UUID, key=SERVER_KEY):
     return await client.post(
         "/api/app-server/link",
-        json={"code": code, "app_user_id": str(user), "app_gym_id": str(app_gym)},
+        json={"code": code, "app_user_id": str(user)},
         headers={"X-App-Server-Key": key},
     )
 
@@ -306,7 +306,7 @@ async def test_only_the_app_server_can_use_codes(client: AsyncClient, gym: Accou
     user = uuid.uuid4()
     assert (await link(client, code, user, key="")).status_code == 401
     assert (await link(client, code, user, key="wrong")).status_code == 401
-    body = {"code": code, "app_user_id": str(user), "app_gym_id": str(APP_GYM)}
+    body = {"code": code, "app_user_id": str(user)}
     for headers in (gym.headers, app_headers(user)):
         res = await client.post("/api/app-server/link", json=body, headers=headers)
         assert res.status_code == 401
@@ -447,17 +447,19 @@ async def test_gyms_are_kept_apart(
         res = await client.delete(f"/api/app-access/{path}", headers=other_owner.headers)
         assert res.status_code == 404
 
-    # A code only works in its own gym's app, and trying elsewhere doesn't use it up.
+    # The code alone says which gym it opens, and it opens only that one.
     user = uuid.uuid4()
-    assert (await link(client, code, user, OTHER_APP_GYM)).status_code == 404
-    assert (await link(client, code, user)).status_code == 200
+    res = await link(client, code, user)
+    assert res.status_code == 200
+    assert res.json()["app_gym_id"] == str(APP_GYM)
     res = await client.get("/api/m/me", headers=app_headers(user, OTHER_APP_GYM))
     assert res.status_code == 403
 
     # The same person can be a member of both, with a code from each.
     theirs = await paying(client, other_owner, "Asha At B")
     other_code = await code_for(client, other_owner, theirs["id"])
-    assert (await link(client, other_code, user, OTHER_APP_GYM)).status_code == 200
+    res = await link(client, other_code, user)
+    assert res.json()["app_gym_id"] == str(OTHER_APP_GYM)
     for app_gym, name in ((APP_GYM, "Asha Rao"), (OTHER_APP_GYM, "Asha At B")):
         me = await client.get("/api/m/me", headers=app_headers(user, app_gym))
         assert me.json()["member_name"] == name

@@ -12,7 +12,7 @@ export function dayOf(timestamp: string, opts?: { year?: boolean }) {
 
 export function codeMessage(name: string, gym: string, code: string, expiresAt: string) {
   return (
-    `Hi ${name.split(" ")[0]}, your code for the ${gym} app is ${prettyCode(code)}. ` +
-    `Open the app and enter it by ${dayOf(expiresAt, { year: false })}. It works once and is only for you.`
+    `Hi ${name.split(" ")[0]}, your ${gym} code for the Dunamis app is ${prettyCode(code)}. ` +
+    `Open Dunamis and enter it by ${dayOf(expiresAt, { year: false })}. It works once and is only for you.`
   );
 }
