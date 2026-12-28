@@ -34,8 +34,12 @@ def membership_end(start: date, value: int, unit: DurationUnit) -> date:
     return target if clamped else target - timedelta(days=1)
 
 
-def today_in(timezone: str) -> date:
+def zone(timezone: str) -> ZoneInfo:
     try:
-        return datetime.now(ZoneInfo(timezone)).date()
+        return ZoneInfo(timezone)
     except ZoneInfoNotFoundError:
-        return datetime.now(ZoneInfo("UTC")).date()
+        return ZoneInfo("UTC")
+
+
+def today_in(timezone: str) -> date:
+    return datetime.now(zone(timezone)).date()

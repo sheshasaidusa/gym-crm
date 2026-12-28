@@ -10457,13 +10457,26 @@
               }
             ],
             "title": "Open Until"
+          },
+          "locks_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locks At"
           }
         },
         "type": "object",
         "required": [
           "app_gym_id",
           "first_name",
-          "open_until"
+          "open_until",
+          "locks_at"
         ],
         "title": "LinkOut"
       },

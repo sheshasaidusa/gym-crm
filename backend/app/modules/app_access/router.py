@@ -24,6 +24,7 @@ from app.modules.app_access.schemas import (
     SkippedMember,
     UnlinkIn,
 )
+from app.modules.app_access.sync import AppSyncDep
 from app.modules.audit import service as audit
 from app.modules.gyms.models import Gym
 from app.modules.member_app.models import MemberAccount
@@ -183,11 +184,12 @@ async def cancel_code(member_id: uuid.UUID, ctx: StaffContext, db: DbSession) ->
 
 
 @router.delete("/{member_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def turn_off(member_id: uuid.UUID, ctx: StaffContext, db: DbSession) -> None:
+async def turn_off(member_id: uuid.UUID, ctx: StaffContext, db: DbSession, app: AppSyncDep) -> None:
     """Disconnects the app account. They need a new code to get back in."""
     member, account = await _account(db, ctx, member_id)
     if account is None or account.app_user_id is None:
         return
+    await app.changed(db, member.id)
     service.disconnect(account)
     account.app_off_at = utcnow()
     audit.record(db, ctx, "member.app_off", f"Turned off the app for {member.name}", member.id)
@@ -209,10 +211,15 @@ async def link(body: LinkIn, db: DbSession):
     code_limiter.check(str(body.app_user_id))
     account = await service.use_code(db, body.code, body.app_user_id, body.app_gym_id)
     member = await db.get_one(Member, account.member_id)
+    gym = await db.get_one(Gym, account.gym_id)
     open_until = await service.app_open_until(db, member.id)
+    locks_at = await service.locks_at(db, member.id, gym)
     await db.commit()
     return LinkOut(
-        app_gym_id=body.app_gym_id, first_name=member.name.split()[0], open_until=open_until
+        app_gym_id=body.app_gym_id,
+        first_name=member.name.split()[0],
+        open_until=open_until,
+        locks_at=locks_at,
     )
 
 

@@ -30,7 +30,12 @@ celery_app.conf.update(
         "send-membership-reminders": {
             "task": "reminders.run_all",
             "schedule": crontab(minute=5),
-        }
+        },
+        # Normally sent straight away; this catches what the gym app didn't answer.
+        "send-app-access-changes": {
+            "task": "app_access.send_changes",
+            "schedule": crontab(minute="*/5"),
+        },
     },
 )
 
@@ -51,6 +56,21 @@ async def _run_reminders() -> dict:
 @celery_app.task(name="reminders.run_all")
 def run_reminders() -> dict:
     return asyncio.run(_run_reminders())
+
+
+async def _send_app_changes() -> int:
+    from app.modules.app_access.sync import send_changes
+
+    engine = create_async_engine(settings.database_url, poolclass=NullPool)
+    try:
+        return await send_changes(async_sessionmaker(engine, expire_on_commit=False))
+    finally:
+        await engine.dispose()
+
+
+@celery_app.task(name="app_access.send_changes")
+def send_app_changes() -> int:
+    return asyncio.run(_send_app_changes())
 
 
 async def _run_with_sessions(fn, record_id: str) -> None:

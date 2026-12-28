@@ -3309,6 +3309,8 @@ export interface components {
             first_name: string;
             /** Open Until */
             open_until: string | null;
+            /** Locks At */
+            locks_at: string | null;
         };
         /** LoginIn */
         LoginIn: {

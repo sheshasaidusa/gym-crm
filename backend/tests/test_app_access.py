@@ -2,17 +2,20 @@
 
 import json
 import uuid
-from datetime import timedelta
+from datetime import datetime, timedelta
 
+import httpx
 import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import ec
 from httpx import AsyncClient
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 
 from app.core import app_tokens
 from app.core.config import Settings, check_production, settings
 from app.core.db import utcnow
+from app.modules.app_access import service, sync
+from app.modules.app_access.models import AppAccessChange
 from app.modules.gyms.models import Gym
 from app.modules.member_app.models import MemberAccount
 from app.modules.members.models import Membership
@@ -33,7 +36,7 @@ def public_jwk(key, kid: str) -> dict:
 
 
 @pytest.fixture(autouse=True)
-def app_settings(monkeypatch):
+def app_settings(monkeypatch, request):
     async def keys(url: str) -> list[dict]:
         assert url == f"{SUPABASE}/auth/v1/.well-known/jwks.json"
         return [public_jwk(KEY, "k1")]
@@ -41,6 +44,12 @@ def app_settings(monkeypatch):
     monkeypatch.setattr(settings, "app_server_key", SERVER_KEY)
     monkeypatch.setattr(settings, "app_supabase_url", SUPABASE)
     monkeypatch.setattr(app_tokens, "fetch_keys", keys)
+
+    async def unreachable(client, body):
+        raise httpx.ConnectError("no network in tests")
+
+    if "app_server" not in request.fixturenames:
+        monkeypatch.setattr(sync, "_send", unreachable)
     app_tokens.reset_keys()
     yield
     app_tokens.reset_keys()
@@ -171,7 +180,9 @@ async def test_the_four_states(client: AsyncClient, gym: Account):
     user = uuid.uuid4()
     res = await link(client, f" {code[:4].lower()}-{code[4:]} ", user)
     assert res.status_code == 200
-    assert res.json() == {
+    body = res.json()
+    assert body.pop("locks_at")
+    assert body == {
         "app_gym_id": str(APP_GYM),
         "first_name": "Asha",
         "open_until": days(-5 + 29 + 7),
@@ -354,8 +365,6 @@ async def test_bad_app_tokens(client: AsyncClient, gym: Account, monkeypatch):
 
 
 async def test_keys_unreachable(client: AsyncClient, gym: Account, monkeypatch):
-    import httpx
-
     async def down(url: str):
         raise httpx.ConnectError("down")
 
@@ -481,3 +490,154 @@ def test_production_needs_a_strong_server_key():
     check_production(Settings(**base, app_server_key="k" * 32))
     with pytest.raises(RuntimeError, match="APP_SERVER_KEY"):
         check_production(Settings(**base, app_server_key="short"))
+
+
+# --- Telling the app what changed ---------------------------------------------------------
+
+
+@pytest.fixture
+def app_server(monkeypatch):
+    """Stands in for the app's member-access function. `calls` is what it was sent."""
+
+    class Server:
+        calls: list[dict] = []
+        status = 200
+        exists = True
+
+        def __call__(self, request: httpx.Request) -> httpx.Response:
+            assert str(request.url) == f"{SUPABASE}/functions/v1/member-access"
+            assert request.headers["x-app-server-key"] == SERVER_KEY
+            if self.status == 0:
+                raise httpx.ConnectError("down")
+            if self.status == 200:
+                self.calls.append(json.loads(request.content))
+            return httpx.Response(self.status, json={"exists": self.exists})
+
+    server = Server()
+    server.calls = []
+    real = httpx.AsyncClient
+
+    def patched(**kw):
+        kw["transport"] = httpx.MockTransport(server)
+        return real(**kw)
+
+    monkeypatch.setattr(sync.httpx, "AsyncClient", patched)
+    return server
+
+
+def locks(day: str) -> str:
+    """Midnight in Kolkata at the end of `day`, in UTC."""
+    return f"{day}T18:30:00+00:00"
+
+
+async def waiting(sessions) -> int:
+    async with sessions() as db:
+        return await db.scalar(select(func.count()).select_from(AppAccessChange))
+
+
+async def test_app_hears_about_every_change(
+    client: AsyncClient, gym: Account, sessions, app_server
+):
+    member = await paying(client, gym)
+    code = await code_for(client, gym, member["id"])
+    user = uuid.uuid4()
+    linked = (await link(client, code, user)).json()
+    assert datetime.fromisoformat(linked["locks_at"]) == datetime.fromisoformat(
+        locks(linked["open_until"])
+    )
+    assert app_server.calls == []  # the app asked, so it already knows
+
+    def last() -> dict:
+        call = app_server.calls[-1]
+        assert call["app_user_id"] == str(user) and call["app_gym_id"] == str(APP_GYM)
+        return {"linked": call["linked"], "locks_at": call["locks_at"]}
+
+    ms = member["memberships"][0]["id"]
+    end = -5 + 29 + 7
+    await client.post(f"/api/memberships/{ms}/freeze", json={"days": 5}, headers=gym.headers)
+    assert last() == {"linked": True, "locks_at": locks(days(end + 5))}
+    await client.post(f"/api/memberships/{ms}/unfreeze", headers=gym.headers)
+    assert last() == {"linked": True, "locks_at": locks(days(end))}
+    await client.post(f"/api/memberships/{ms}/cancel", headers=gym.headers)
+    assert last() == {"linked": True, "locks_at": None}  # locked at once
+    plan = await make_plan(client, gym, name="Week", duration_value=7, duration_unit="day")
+    await client.post(
+        f"/api/members/{member['id']}/memberships",
+        json={"plan_id": plan["id"]},
+        headers=gym.headers,
+    )
+    assert last() == {"linked": True, "locks_at": locks(days(6 + 7))}
+    await client.delete(f"/api/app-access/{member['id']}", headers=gym.headers)
+    assert last() == {"linked": False, "locks_at": None}
+    assert len(app_server.calls) == 5 and await waiting(sessions) == 0
+
+
+async def test_deleting_a_member_locks_their_app(
+    client: AsyncClient, gym: Account, sessions, app_server
+):
+    member = await paying(client, gym)
+    await app_user(client, gym, member["id"])
+    res = await client.delete(f"/api/members/{member['id']}", headers=gym.headers)
+    assert res.status_code == 204
+    assert [c["linked"] for c in app_server.calls] == [False]
+
+
+async def test_members_without_the_app_are_not_sent(
+    client: AsyncClient, gym: Account, sessions, app_server
+):
+    member = await paying(client, gym)
+    await code_for(client, gym, member["id"])
+    ms = member["memberships"][0]["id"]
+    await client.post(f"/api/memberships/{ms}/cancel", headers=gym.headers)
+    assert app_server.calls == [] and await waiting(sessions) == 0
+
+
+@pytest.mark.parametrize("status", [0, 502])
+async def test_app_unreachable_is_retried(
+    client: AsyncClient, gym: Account, sessions, app_server, status
+):
+    member = await paying(client, gym)
+    await app_user(client, gym, member["id"])
+    app_server.status = status
+    # Staff aren't held up by it.
+    res = await client.delete(f"/api/app-access/{member['id']}", headers=gym.headers)
+    assert res.status_code == 204 and app_server.calls == []
+    assert await waiting(sessions) == 1
+    app_server.status = 200
+    assert await sync.send_changes(sessions) == 1
+    assert app_server.calls[0]["linked"] is False and await waiting(sessions) == 0
+    assert await sync.send_changes(sessions) == 0
+
+
+async def test_late_answer_never_undoes_a_newer_change(
+    client: AsyncClient, gym: Account, sessions, app_server, monkeypatch
+):
+    """Staff turn someone off while an older "still linked" is on its way to the app."""
+    member = await paying(client, gym)
+    await app_user(client, gym, member["id"])
+    real = sync._send
+
+    async def slow(http, body):
+        out = await real(http, body)
+        if len(app_server.calls) == 1:
+            async with sessions() as db:
+                account = await db.scalar(select(MemberAccount))
+                service.disconnect(account)
+                await db.commit()
+        return out
+
+    monkeypatch.setattr(sync, "_send", slow)
+    ms = member["memberships"][0]["id"]
+    await client.post(f"/api/memberships/{ms}/freeze", json={"days": 5}, headers=gym.headers)
+    assert [c["linked"] for c in app_server.calls] == [True, False]
+
+
+async def test_account_deleted_in_the_app_is_forgotten(
+    client: AsyncClient, gym: Account, app_server
+):
+    member = await paying(client, gym)
+    await app_user(client, gym, member["id"])
+    app_server.exists = False
+    ms = member["memberships"][0]["id"]
+    await client.post(f"/api/memberships/{ms}/freeze", json={"days": 5}, headers=gym.headers)
+    assert (await row(client, gym, member["id"]))["state"] == "none"
