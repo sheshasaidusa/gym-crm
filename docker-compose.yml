@@ -15,7 +15,7 @@ services:
       interval: 5s
       retries: 10
 
-  # Broker for background jobs (reminders now; imports and AI plans later).
+  # Broker for background jobs (reminders and imports).
   redis:
     image: redis:7-alpine
     ports: ["6379:6379"]
@@ -31,7 +31,6 @@ services:
       EMAIL_PROVIDER: ${EMAIL_PROVIDER:-console}
       EMAIL_FROM_ADDRESS: ${EMAIL_FROM_ADDRESS:-reminders@example.com}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
-      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     ports: ["8000:8000"]
     depends_on:
       db:

@@ -5,7 +5,6 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
-from app.modules.ai_plans.content import PlanContent
 from app.modules.members.status import Status
 
 # --- Shared with the public /p/{token} page -----------------------------------------------
@@ -51,8 +50,6 @@ class PublicMemberPage(BaseModel):
     first_name: str
     trainer_name: str | None
     membership: PublicMembership | None
-    plan: PlanContent | None
-    plan_updated_at: datetime | None
     progress: PublicProgress | None
 
 
@@ -120,12 +117,6 @@ class MemberMe(BaseModel):
     membership: PublicMembership | None
     progress: PublicProgress | None
     next_checkup_on: date | None  # when their next check-up is due (today or earlier = due now)
-    has_plan: bool
-
-
-class MemberPlan(BaseModel):
-    plan: PlanContent | None
-    updated_at: datetime | None
 
 
 class MemberCheckUp(BaseModel):

@@ -16,10 +16,6 @@ export function useMemberMe() {
   });
 }
 
-export function useMemberPlan() {
-  return useQuery({ queryKey: ["m", "plan"], queryFn: () => unwrap(mApi.GET("/api/m/plan")) });
-}
-
 export function useMemberAttendance() {
   return useQuery({
     queryKey: ["m", "attendance"],

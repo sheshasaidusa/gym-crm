@@ -25,13 +25,11 @@ import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { AIPlanSection } from "@/components/ai-plans/ai-plan-section";
 import { ProgressSection } from "@/components/checkups/progress-section";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { MemberPayments } from "@/components/finance/member-payments";
 import { MemberAttendance } from "@/components/attendance/member-attendance";
 import { AppAccess } from "@/components/members/app-access";
-import { MemberWorkouts } from "@/components/workouts/member-workouts";
 import { AddMembershipDialog, FreezeDialog } from "@/components/members/membership-dialogs";
 import { StatusBadge } from "@/components/members/status-badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -499,24 +497,18 @@ export default function MemberPage() {
             </div>
           )}
 
-          <Tabs defaultValue={canEdit ? "payments" : "plan"} className="gap-5">
+          <Tabs defaultValue={canEdit ? "payments" : "progress"} className="gap-5">
             <TabsList variant="line" className="w-full justify-start overflow-x-auto border-b border-border">
               {canEdit && (
                 <TabsTrigger value="payments" className="flex-none px-4">
                   Payments
                 </TabsTrigger>
               )}
-              <TabsTrigger value="plan" className="flex-none px-4">
-                AI plan
-              </TabsTrigger>
               <TabsTrigger value="progress" className="flex-none px-4">
                 Progress
               </TabsTrigger>
               <TabsTrigger value="attendance" className="flex-none px-4">
                 Attendance
-              </TabsTrigger>
-              <TabsTrigger value="workouts" className="flex-none px-4">
-                Workouts
               </TabsTrigger>
               <TabsTrigger value="history" className="flex-none px-4">
                 History
@@ -528,17 +520,11 @@ export default function MemberPage() {
                 <MemberPayments member={m} />
               </TabsContent>
             )}
-            <TabsContent value="plan">
-              <AIPlanSection member={m} />
-            </TabsContent>
             <TabsContent value="progress">
               <ProgressSection member={m} />
             </TabsContent>
             <TabsContent value="attendance">
               <MemberAttendance memberId={m.id} />
-            </TabsContent>
-            <TabsContent value="workouts">
-              <MemberWorkouts memberId={m.id} />
             </TabsContent>
             <TabsContent value="history">
               {m.memberships.length > 0 ? (

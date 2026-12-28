@@ -49,7 +49,6 @@ Uploaded files (progress photos, expense bills, import files) go to **S3 or Clou
 - **Custom domain:** add it in Vercel, then update `FRONTEND_URL`.
 - **Optional services:**
   - Sentry: `SENTRY_DSN` in Render, plus `NEXT_PUBLIC_SENTRY_DSN` and `SENTRY_DSN` in Vercel.
-  - AI plans: `ANTHROPIC_API_KEY` in Render.
 
 > **Cost:** Vercel's free tier covers the web app. On Render you pay for the API, the worker, Postgres and Redis. The Blueprint page shows the total before you confirm. Free Render instances sleep when idle, which stops reminders, so use paid plans for the API and the worker.
 
@@ -103,7 +102,6 @@ These are set on the API and the worker. See [`backend/.env.example`](../backend
 | `EMAIL_PROVIDER` | `resend` (needs `RESEND_API_KEY`) or `smtp` (needs `SMTP_*`) |
 | `EMAIL_FROM_ADDRESS` | An address on a domain you've verified with your email provider |
 | `STORAGE_PROVIDER` | `s3`, plus `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY`. For **R2**, also set `S3_ENDPOINT_URL=https://<account>.r2.cloudflarestorage.com` and `S3_REGION=auto`. Keep the bucket **private**: the API checks permissions, then hands out links that expire after 5 minutes. |
-| `ANTHROPIC_API_KEY` | Optional. Turns on AI workout and diet plans. |
 | `SENTRY_DSN` | Optional. Turns on error reporting. |
 | `LOG_JSON` | `true` for log collectors |
 

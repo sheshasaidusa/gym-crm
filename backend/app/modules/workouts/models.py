@@ -8,7 +8,8 @@ from app.core.db import Base, IdMixin, TenantMixin, TimestampMixin
 
 
 class WorkoutSession(IdMixin, TenantMixin, TimestampMixin, Base):
-    """One workout a member logged from the app: what they did, set by set."""
+    """Retired: members log workouts in the member app now. Nothing reads or writes this table;
+    the model stays so logged workouts are kept and `alembic check` still matches."""
 
     __tablename__ = "workout_sessions"
     __table_args__ = (
@@ -24,7 +25,7 @@ class WorkoutSession(IdMixin, TenantMixin, TimestampMixin, Base):
     performed_on: Mapped[date] = mapped_column(Date)
     duration_min: Mapped[int | None] = mapped_column(Integer)
     notes: Mapped[str | None] = mapped_column(String(500))
-    # [{exercise, from_plan, sets: [{reps, weight_kg}]}], checked by WorkoutEntry on the way in.
+    # [{exercise, from_plan, sets: [{reps, weight_kg}]}], set by set.
     # ponytail: JSON, not a table per set. Progress is computed in Python over a member's own
     # sessions (tens, not millions); split into rows only if cross-member exercise analytics appear.
     entries: Mapped[list] = mapped_column(JSON, default=list)

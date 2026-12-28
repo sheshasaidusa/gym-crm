@@ -1,6 +1,5 @@
 """Member app: activation links, phone + PIN login, lockout, token isolation, own-data views."""
 
-import uuid
 from datetime import timedelta
 
 import pytest
@@ -8,11 +7,9 @@ from httpx import AsyncClient
 from sqlalchemy import select, update
 
 from app.core.db import utcnow
-from app.modules.ai_plans.models import AIPlan, PlanStatus
 from app.modules.member_app.models import MemberAccount
 from tests.conftest import Account, make_owner
 from tests.helpers import days, make_member, make_plan, make_staff
-from tests.test_ai_plans import sample_plan
 from tests.test_checkups import PNG, local_storage  # noqa: F401  (autouse fixture)
 
 PIN = "4829"
@@ -197,7 +194,6 @@ async def test_member_and_staff_tokens_do_not_mix(client: AsyncClient, owner: Ac
     # And a staff token is no good for the member app.
     client.cookies.clear()
     assert (await client.get("/api/m/me", headers=owner.headers)).status_code == 401
-    assert (await client.get("/api/m/plan", headers=owner.headers)).status_code == 401
 
 
 async def test_new_link_and_disable_sign_the_member_out(client: AsyncClient, owner: Account):
@@ -231,7 +227,7 @@ async def test_new_link_and_disable_sign_the_member_out(client: AsyncClient, own
 # --- Own data -----------------------------------------------------------------------------
 
 
-async def test_member_sees_their_own_data(client: AsyncClient, owner: Account, sessions):
+async def test_member_sees_their_own_data(client: AsyncClient, owner: Account):
     coach = await make_staff(client, owner, "trainer")
     res = await client.patch("/api/auth/me", json={"phone": "+919800011122"}, headers=coach.headers)
     assert res.status_code == 200, res.text
@@ -244,32 +240,16 @@ async def test_member_sees_their_own_data(client: AsyncClient, owner: Account, s
             headers=owner.headers,
         )
         assert res.status_code == 201, res.text
-    async with sessions() as db:
-        db.add(
-            AIPlan(
-                gym_id=uuid.UUID(owner.gym_id),
-                member_id=uuid.UUID(member["id"]),
-                version=1,
-                status=PlanStatus.PUBLISHED,
-                title="Plan",
-                content=sample_plan().model_dump(),
-                published_at=utcnow(),
-            )
-        )
-        await db.commit()
-
     me = (await client.get("/api/m/me")).json()
     assert me["first_name"] == "Asha" and me["gym"]["name"] == "Gym A"
     assert me["trainer_name"] == "Trainer" and me["trainer_phone"] == "+919800011122"
-    assert me["membership"]["status"] == "active" and me["has_plan"] is True
+    assert me["membership"]["status"] == "active"
     assert me["progress"]["weight_change_kg"] == -1.5
     assert me["next_checkup_on"] > days(0)  # checked up two days ago, so not due yet
     # Nothing internal leaks (ids, other members, money).
     for secret in (member["id"], owner.gym_id, "price", "balance"):
         assert secret not in str(me)
 
-    plan = (await client.get("/api/m/plan")).json()
-    assert plan["plan"]["summary"] == "A simple full-body start."
     history = (await client.get("/api/m/checkups")).json()
     assert [c["weight_kg"] for c in history] == [80.5, 82]  # newest first
 
@@ -278,9 +258,8 @@ async def test_member_with_nothing_yet(client: AsyncClient, owner: Account):
     member = await make_member(client, owner)
     await activate(client, await link(client, owner, member["id"]))
     me = (await client.get("/api/m/me")).json()
-    assert me["membership"] is None and me["progress"] is None and me["has_plan"] is False
+    assert me["membership"] is None and me["progress"] is None
     assert me["trainer_name"] is None and me["next_checkup_on"] == days(0)
-    assert (await client.get("/api/m/plan")).json() == {"plan": None, "updated_at": None}
     assert (await client.get("/api/m/checkups")).json() == []
 
 
@@ -366,3 +345,55 @@ async def test_staff_login_unaffected(client: AsyncClient, make):
     )
     assert res.status_code == 200
     assert "access_token" in res.cookies and "m_access" not in res.cookies
+
+
+# --- Preview link (no login) --------------------------------------------------------------
+
+
+async def test_public_page(client: AsyncClient, owner: Account):
+    gym_plan = await make_plan(client, owner)
+    member = await make_member(
+        client, owner, name="Asha Rao", email="asha@x.com", membership={"plan_id": gym_plan["id"]}
+    )
+    token = member["preview_url"].rsplit("/", 1)[-1]
+    url = f"/api/public/members/{token}"
+    for d, w in (("2026-01-05", 70), ("2026-01-12", 69.2)):
+        await client.post(
+            f"/api/members/{member['id']}/checkups",
+            json={"weight_kg": w, "recorded_on": d},
+            headers=owner.headers,
+        )
+
+    client.cookies.clear()
+    page = await client.get(url)  # no login
+    assert page.status_code == 200
+    assert page.headers["cache-control"] == "no-store" and "noindex" in page.headers["x-robots-tag"]
+    body = page.json()
+    assert body["first_name"] == "Asha" and body["gym"]["name"] == "Gym A"
+    assert body["membership"]["status"] == "active" and body["membership"]["plan_name"] == "Monthly"
+    assert body["progress"]["weight_change_kg"] == -0.8
+    assert len(body["progress"]["weight_series"]) == 2
+
+    # No internal ids or contact details leak.
+    raw = page.text
+    for secret in (member["id"], owner.gym_id, "asha@x.com", member["phone"]):
+        assert secret not in raw
+
+    # Disabling or regenerating the link makes the old URL a 404.
+    await client.patch(
+        f"/api/members/{member['id']}", json={"preview_enabled": False}, headers=owner.headers
+    )
+    client.cookies.clear()
+    assert (await client.get(url)).status_code == 404
+    assert (await client.get("/api/public/members/" + "x" * 43)).status_code == 404
+
+
+async def test_public_page_rate_limited(client: AsyncClient, monkeypatch):
+    from app.core.ratelimit import RateLimiter
+    from app.modules.public import router as public_router
+
+    limiter = RateLimiter(limit=3, window_seconds=60)
+    monkeypatch.setattr(public_router.preview_limiter, "limit", 3)
+    monkeypatch.setattr(public_router.preview_limiter, "hits", limiter.hits)
+    codes = [(await client.get("/api/public/members/" + "y" * 43)).status_code for _ in range(4)]
+    assert codes == [404, 404, 404, 429]

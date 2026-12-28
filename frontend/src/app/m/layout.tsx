@@ -4,7 +4,7 @@ import { RegisterServiceWorker } from "@/components/member-app/register-sw";
 
 export const metadata: Metadata = {
   title: { default: "My gym", template: "%s · My gym" },
-  description: "Your membership, trainer, workout plan and progress.",
+  description: "Your membership, trainer and progress.",
   manifest: "/m/manifest.webmanifest",
   robots: { index: false, follow: false },
   appleWebApp: { capable: true, title: "My gym", statusBarStyle: "default" },

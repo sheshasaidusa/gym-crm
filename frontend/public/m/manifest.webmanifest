@@ -1,7 +1,7 @@
 {
   "name": "dunamis member app",
   "short_name": "My gym",
-  "description": "Your membership, trainer, workout plan and progress.",
+  "description": "Your membership, trainer and progress.",
   "start_url": "/m",
   "scope": "/m",
   "display": "standalone",

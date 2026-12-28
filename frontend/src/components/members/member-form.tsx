@@ -360,7 +360,7 @@ export function MemberForm({ member }: { member?: Member }) {
           </TabsContent>
 
           <TabsContent value="fitness" keepMounted className={PANEL}>
-            <p className="mb-4 text-muted-foreground">Used by trainers and for AI workout & diet plans.</p>
+            <p className="mb-4 text-muted-foreground">Used by trainers.</p>
             <FieldGroup>
               <Field>
                 <FieldLabel>Goals</FieldLabel>
@@ -411,7 +411,7 @@ export function MemberForm({ member }: { member?: Member }) {
                   placeholder="e.g. Lower back pain, avoid heavy deadlifts. Diabetic."
                   {...form.register("medical_notes")}
                 />
-                <FieldDescription>Trainers see this before planning workouts.</FieldDescription>
+                <FieldDescription>Trainers see this before training with them.</FieldDescription>
               </Field>
             </FieldGroup>
           </TabsContent>

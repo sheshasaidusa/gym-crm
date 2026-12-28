@@ -10,12 +10,11 @@ import { cn } from "@/lib/utils";
 
 const TABS: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/m", label: "Home", icon: HomeIcon },
-  { href: "/m/plan", label: "Plan", icon: DumbbellIcon },
   { href: "/m/progress", label: "Progress", icon: HeartPulseIcon },
   { href: "/m/me", label: "Me", icon: UserRoundIcon },
 ];
 
-/** Signed-in shell: the gym's colour on top, four tabs along the bottom. */
+/** Signed-in shell: the gym's colour on top, three tabs along the bottom. */
 export default function MemberShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const me = useMemberMe();
@@ -47,7 +46,7 @@ export default function MemberShell({ children }: { children: React.ReactNode })
 
       <nav
         aria-label="Member app"
-        className="fixed inset-x-0 bottom-0 z-10 mx-auto grid max-w-md grid-cols-4 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
+        className="fixed inset-x-0 bottom-0 z-10 mx-auto grid max-w-md grid-cols-3 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
       >
         {TABS.map(({ href, label, icon: Icon }) => {
           const active = href === "/m" ? pathname === "/m" : pathname.startsWith(href);

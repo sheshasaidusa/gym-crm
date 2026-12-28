@@ -18,7 +18,6 @@ from app.core.db import utcnow
 from app.core.deps import TenantContext
 from app.core.permissions import scope_members
 from app.core.schemas import round_money
-from app.modules.ai_plans.models import AIPlan, PlanStatus
 from app.modules.analytics.schemas import (
     DeskDashboard,
     DueRow,
@@ -49,7 +48,6 @@ from app.modules.leads.service import end_of_day_utc
 from app.modules.members.models import Member, Membership
 from app.modules.members.schemas import MemberCounts
 from app.modules.members.status import CurrentMembership, current_membership_id, status_expr
-from app.modules.workouts.models import WorkoutSession
 
 LIST_SIZE = 8
 
@@ -126,17 +124,6 @@ async def trainer_dashboard(
         due_stmt.order_by(last.c.last_on.is_not(None), last.c.last_on, Member.name).limit(LIST_SIZE)
     )
 
-    published = select(AIPlan.member_id).where(
-        AIPlan.gym_id == gym.id, AIPlan.status == PlanStatus.PUBLISHED
-    )
-    bare_stmt = mine(
-        select(Member.id, Member.name, Member.phone).where(
-            Member.id.in_(running_member_ids(gym.id, today)), Member.id.not_in(published)
-        )
-    )
-    bare_total = await db.scalar(select(func.count()).select_from(bare_stmt.subquery())) or 0
-    bare_rows = await db.execute(bare_stmt.order_by(Member.name).limit(LIST_SIZE))
-
     since = today - timedelta(days=90)
     progress_rows = (
         await db.execute(
@@ -156,16 +143,6 @@ async def trainer_dashboard(
         )
     ).all()
 
-    logged_7d = (
-        await db.scalar(
-            mine(
-                select(func.count(distinct(WorkoutSession.member_id)))
-                .join(Member, Member.id == WorkoutSession.member_id)
-                .where(WorkoutSession.performed_on > today - timedelta(days=7))
-            )
-        )
-        or 0
-    )
     tracked = await attendance.is_tracked(db, gym.id, today)
     visits_7d = at_risk_total = 0
     at_risk_rows: list = []
@@ -208,12 +185,7 @@ async def trainer_dashboard(
         expiring=_rows(expiring.all(), today, days_from_today=True),
         checkups_due=due_total,
         checkups_due_list=_rows(due_rows.all(), today, days_from_today=False),
-        without_plan=bare_total,
-        without_plan_list=_rows(
-            [(r[0], r[1], r[2], None) for r in bare_rows.all()], today, days_from_today=True
-        ),
         progress=checkup_progress(progress_rows),
-        logged_7d=logged_7d,
         attendance_tracked=tracked,
         visits_7d=visits_7d,
         at_risk=at_risk_total,

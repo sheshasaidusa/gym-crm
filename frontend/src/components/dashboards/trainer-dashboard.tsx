@@ -1,6 +1,6 @@
 "use client";
 
-import { AlarmClockIcon, ClipboardListIcon, HeartPulseIcon, UsersIcon } from "lucide-react";
+import { AlarmClockIcon, HeartPulseIcon, UsersIcon } from "lucide-react";
 
 import { BoardCard, BoardStat, PersonLine } from "@/components/dashboards/parts";
 import { daysLeftLabel, formatDate } from "@/lib/format";
@@ -17,11 +17,10 @@ export function TrainerDashboard({ trainerId }: { trainerId?: string }) {
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
         <BoardStat label="Clients" value={b?.clients.all} icon={UsersIcon} href={members("")} hint={`${b?.clients.active ?? 0} with a running membership`} />
         <BoardStat label="Expiring soon" value={b?.clients.expiring} icon={AlarmClockIcon} href={members("status=expiring&sort=ending")} hint="Ending in 7 days" />
         <BoardStat label="Check-ups due" value={b?.checkups_due} icon={HeartPulseIcon} href="/checkups" hint="Past the check-up interval" tone={b?.checkups_due ? "bad" : undefined} />
-        <BoardStat label="No workout plan" value={b?.without_plan} icon={ClipboardListIcon} href={members("status=active")} hint="Running members without a plan" />
       </div>
 
       <div className="grid items-stretch gap-6 lg:grid-cols-2">
@@ -93,21 +92,8 @@ export function TrainerDashboard({ trainerId }: { trainerId?: string }) {
         )}
 
         <BoardCard
-          title="Needs a workout plan"
-          description="Running members without a published plan"
-          loading={board.isPending}
-          empty={b && !b.without_plan_list.length ? "Every running client has a plan." : undefined}
-        >
-          <ul className="divide-y">
-            {b?.without_plan_list.map((m) => (
-              <PersonLine key={m.member_id} href={`/members/${m.member_id}`} name={m.name} detail={m.phone} />
-            ))}
-          </ul>
-        </BoardCard>
-
-        <BoardCard
           title="Progress"
-          description={`Check-ups over 90 days · ${b?.logged_7d ?? 0} of ${b?.clients.all ?? 0} clients logged a workout this week`}
+          description="Check-ups over 90 days"
           loading={board.isPending}
         >
           {b && (

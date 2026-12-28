@@ -9,7 +9,6 @@ from app.core.config import settings
 from app.core.deps import DbSession
 from app.core.monitoring import RequestContextMiddleware, configure_logging, init_sentry
 from app.core.scheduler import run_scheduler
-from app.modules.ai_plans.router import router as ai_plans_router
 from app.modules.analytics.router import router as analytics_router
 from app.modules.attendance.router import router as attendance_router
 from app.modules.audit.router import router as audit_router
@@ -27,8 +26,6 @@ from app.modules.notifications.router import router as notifications_router
 from app.modules.plans.router import router as plans_router
 from app.modules.public.router import router as public_router
 from app.modules.reminders.router import router as reminders_router
-from app.modules.workouts.router import m_router as workouts_member_router
-from app.modules.workouts.router import staff_router as workouts_staff_router
 
 
 @contextlib.asynccontextmanager
@@ -81,10 +78,7 @@ def create_app() -> FastAPI:
     api.include_router(members_router)
     api.include_router(member_access_router)
     api.include_router(member_app_router)
-    api.include_router(workouts_member_router)
-    api.include_router(workouts_staff_router)
     api.include_router(checkups_router)
-    api.include_router(ai_plans_router)
     api.include_router(leads_router)
     api.include_router(finance_router)
     api.include_router(imports_router)
